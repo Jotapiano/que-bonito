@@ -9,10 +9,10 @@
   Mini página de regalo: reproduce la canción "Qué bonito es ser tu novio" sobre un paisaje
   de atardecer. Una moto con dos personas recorre la carretera de la loma de izquierda a
   derecha al ritmo de la canción, y el sol se va ocultando detrás de las montañas.
-  Mientras suena, el título se aparta y nueve fotos de la pareja van cayendo una por una,
+  Mientras suena, el título se aparta y doce fotos de la pareja van cayendo una por una,
   como fotos impresas que se apilan sobre una mesa, repartidas a lo largo de la canción.
   Se abre directamente desde un enlace o un código QR. Necesita el archivo cancion.mp3 y la
-  carpeta fotos/ (foto1.jpg a foto9.jpg) publicados al lado de esta página; si se cambian
+  carpeta fotos/ (foto1.jpg a foto12.jpg) publicados al lado de esta página; si se cambian
   esos nombres, la canción no suena o las fotos no aparecen.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -294,9 +294,9 @@
   // Fotos: caen una por una repartidas en la canción; en la pila quedan visibles las tres últimas.
   const main = document.querySelector('main');
   const pila = document.getElementById('fotos');
-  const FOTOS = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `fotos/foto${n}.jpg`);
-  const GIROS = [-4, 3, -2, 5, -5, 2, -3, 4, -1];
-  const CORRES = [-10, 12, -6, 8, -12, 6, -4, 10, 0];
+  const FOTOS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => `fotos/foto${n}.jpg`);
+  const GIROS = [-4, 3, -2, 5, -5, 2, -3, 4, -1, 3, -4, 1];
+  const CORRES = [-10, 12, -6, 8, -12, 6, -4, 10, -8, 9, -5, 0];
   let mostradas = 0;
   let precargadas = false;
 
