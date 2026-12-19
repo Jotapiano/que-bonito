@@ -9,8 +9,11 @@
   Mini página de regalo: reproduce la canción "Qué bonito es ser tu novio" sobre un paisaje
   de atardecer. Una moto con dos personas recorre la carretera de la loma de izquierda a
   derecha al ritmo de la canción, y el sol se va ocultando detrás de las montañas.
-  Se abre directamente desde un enlace o un código QR. Necesita el archivo cancion.mp3
-  publicado al lado de esta página; si se cambia ese nombre, la canción no suena.
+  Mientras suena, el título se aparta y nueve fotos de la pareja van cayendo una por una,
+  como fotos impresas que se apilan sobre una mesa, repartidas a lo largo de la canción.
+  Se abre directamente desde un enlace o un código QR. Necesita el archivo cancion.mp3 y la
+  carpeta fotos/ (foto1.jpg a foto9.jpg) publicados al lado de esta página; si se cambian
+  esos nombres, la canción no suena o las fotos no aparecen.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500&display=swap">
@@ -73,6 +76,38 @@
     margin: 0;
     max-width: 30ch;
   }
+  /* El título y las fotos comparten el mismo espacio: uno se va cuando llegan las otras. */
+  .ranura {
+    --alto: clamp(240px, 38vh, 400px);
+    height: var(--alto);
+    width: min(560px, 100%);
+    display: grid; place-items: center;
+  }
+  .ranura > * { grid-area: 1 / 1; }
+  .portada { display: flex; flex-direction: column; align-items: center; gap: 16px; transition: opacity .9s ease, transform .9s ease; }
+  .con-fotos .portada { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+  .fotos { position: relative; width: 100%; height: 100%; }
+  .foto {
+    position: absolute; left: 50%; top: 50%;
+    margin: 0; padding: 8px;
+    background: var(--crema);
+    box-shadow: 0 14px 34px rgba(30, 20, 34, .35), 0 2px 6px rgba(30, 20, 34, .25);
+    transform: translate(calc(-50% + var(--x)), -50%) rotate(var(--g));
+    transition: filter .8s ease;
+  }
+  .foto.nueva { animation: caer 1.4s cubic-bezier(.2, .7, .2, 1) both; }
+  .foto.atras { filter: brightness(.82) saturate(.9); }
+  .foto img {
+    display: block; width: auto; height: auto;
+    max-height: calc(var(--alto) - 28px);
+    max-width: calc(min(560px, 100vw - 32px) * .82 - 16px);
+  }
+  @keyframes caer {
+    from { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% - 22px)) rotate(calc(var(--g) * 2.5)) scale(1.06); }
+    to { opacity: 1; transform: translate(calc(-50% + var(--x)), -50%) rotate(var(--g)) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) { .foto.nueva { animation-duration: .01s; } }
+
   .reproductor {
     margin-top: 8px;
     display: flex; flex-direction: column; align-items: center; gap: 14px;
@@ -179,8 +214,13 @@
 <div class="grano"></div>
 
 <main>
-  <h1>Qué bonito es ser tu novio</h1>
-  <p class="verso">Hay mucho que ver en cada ruta, pero el mejor paisaje va conmigo.</p>
+  <div class="ranura">
+    <div class="portada">
+      <h1>Qué bonito es ser tu novio</h1>
+      <p class="verso">Hay mucho que ver en cada ruta, pero el mejor paisaje va conmigo.</p>
+    </div>
+    <div class="fotos" id="fotos"></div>
+  </div>
   <div class="reproductor">
     <button class="boton" id="boton" type="button" aria-pressed="false" aria-label="Reproducir la canción">
       <svg class="play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
@@ -251,7 +291,57 @@
     avance.style.setProperty('--p', (p * 100) + '%');
   }
 
+  // Fotos: caen una por una repartidas en la canción; en la pila quedan visibles las tres últimas.
+  const main = document.querySelector('main');
+  const pila = document.getElementById('fotos');
+  const FOTOS = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `fotos/foto${n}.jpg`);
+  const GIROS = [-4, 3, -2, 5, -5, 2, -3, 4, -1];
+  const CORRES = [-10, 12, -6, 8, -12, 6, -4, 10, 0];
+  let mostradas = 0;
+  let precargadas = false;
+
+  function momentoDe(i) {
+    const d = audio.duration || 192;
+    return 3 + i * (d - 15) / FOTOS.length;
+  }
+
+  function ponerFoto(i, conCaida) {
+    const f = document.createElement('figure');
+    f.className = 'foto' + (conCaida ? ' nueva' : '');
+    f.style.setProperty('--g', GIROS[i] + 'deg');
+    f.style.setProperty('--x', CORRES[i] + 'px');
+    const img = document.createElement('img');
+    img.src = FOTOS[i];
+    img.alt = '';
+    f.appendChild(img);
+    pila.appendChild(f);
+    const todas = pila.querySelectorAll('.foto');
+    todas.forEach((el, k) => el.classList.toggle('atras', k < todas.length - 1));
+    if (todas.length > 3) todas[0].remove();
+  }
+
+  function actualizarFotos(t) {
+    let n = 0;
+    while (n < FOTOS.length && momentoDe(n) <= t) n++;
+    if (n === mostradas) return;
+    if (n < mostradas) {
+      pila.innerHTML = '';
+      for (let i = Math.max(0, n - 3); i < n; i++) ponerFoto(i, false);
+    } else {
+      for (let i = mostradas; i < n; i++) ponerFoto(i, i === n - 1);
+    }
+    mostradas = n;
+    main.classList.toggle('con-fotos', n > 0);
+  }
+
+  function precargar() {
+    if (precargadas) return;
+    precargadas = true;
+    FOTOS.forEach(src => { const im = new Image(); im.src = src; });
+  }
+
   boton.addEventListener('click', () => {
+    precargar();
     if (audio.paused) audio.play().catch(() => {}); else audio.pause();
   });
   audio.addEventListener('play', () => {
@@ -269,8 +359,12 @@
     avance.value = Math.round(p * 1000);
     actual.textContent = reloj(audio.currentTime);
     pintar(p);
+    actualizarFotos(audio.currentTime);
   });
-  audio.addEventListener('ended', () => { audio.currentTime = 0; pintar(0); avance.value = 0; actual.textContent = '0:00'; });
+  audio.addEventListener('ended', () => {
+    audio.currentTime = 0; pintar(0); avance.value = 0; actual.textContent = '0:00';
+    actualizarFotos(0);
+  });
 
   avance.addEventListener('input', () => {
     arrastrando = true;
@@ -279,7 +373,11 @@
     if (audio.duration) actual.textContent = reloj(p * audio.duration);
   });
   avance.addEventListener('change', () => {
-    if (audio.duration) audio.currentTime = (avance.value / 1000) * audio.duration;
+    precargar();
+    if (audio.duration) {
+      audio.currentTime = (avance.value / 1000) * audio.duration;
+      actualizarFotos(audio.currentTime);
+    }
     arrastrando = false;
   });
   window.addEventListener('resize', () => pintar(progreso));
