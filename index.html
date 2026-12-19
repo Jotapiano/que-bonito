@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qué bonito es ser tu novio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--
+  Mini página de regalo: reproduce la canción "Qué bonito es ser tu novio" sobre un paisaje
+  de atardecer. Una moto con dos personas recorre la carretera de la loma de izquierda a
+  derecha al ritmo de la canción, y el sol se va ocultando detrás de las montañas.
+  Se abre directamente desde un enlace o un código QR. Necesita el archivo cancion.mp3
+  publicado al lado de esta página; si se cambia ese nombre, la canción no suena.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500&display=swap">
+<style>
+  /* Una sola pantalla: cielo arriba con el título, montañas brumosas y la loma con la carretera abajo. */
+  :root {
+    --cielo-alto: #3d3852;
+    --cielo-medio: #8f6878;
+    --cielo-bajo: #d29a80;
+    --horizonte: #ecc9a0;
+    --crema: #fbf1e6;
+    --crema-suave: rgba(251, 241, 230, .78);
+    --silueta: #2a1f2b;
+    --f-titulo: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    --f-texto: "Outfit", "Avenir Next", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body {
+    background: linear-gradient(180deg, var(--cielo-alto) 0%, var(--cielo-medio) 40%, var(--cielo-bajo) 64%, var(--horizonte) 80%);
+    color: var(--crema);
+    font-family: var(--f-texto);
+    overflow: hidden;
+  }
+  .escena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .noche {
+    position: fixed; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, #1c1828 0%, rgba(28, 24, 40, .55) 65%, rgba(28, 24, 40, .1) 100%);
+    opacity: 0; transition: opacity .8s linear;
+  }
+  .grano {
+    position: fixed; inset: 0; pointer-events: none; opacity: .22; mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  main {
+    position: relative; z-index: 2;
+    height: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: clamp(40px, 8vh, 90px) 0;
+    text-align: center;
+    gap: 16px;
+  }
+  h1 {
+    font-family: var(--f-titulo);
+    font-weight: 400;
+    font-size: clamp(44px, 8.5vw, 88px);
+    line-height: .95;
+    margin: 0;
+    text-wrap: balance;
+    max-width: 12ch;
+    text-shadow: 0 2px 28px rgba(61, 56, 82, .4);
+  }
+  .verso {
+    font-family: var(--f-titulo);
+    font-style: italic;
+    font-size: clamp(19px, 2.5vw, 23px);
+    color: var(--crema-suave);
+    margin: 0;
+    max-width: 30ch;
+  }
+  .reproductor {
+    margin-top: 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    width: min(300px, 100%);
+  }
+  .boton {
+    width: 72px; height: 72px; border-radius: 50%;
+    border: 1.5px solid var(--crema);
+    background: rgba(251, 241, 230, .1);
+    color: var(--crema);
+    display: grid; place-items: center;
+    cursor: pointer;
+    transition: transform .2s ease, background .2s ease;
+  }
+  .boton:hover { background: rgba(251, 241, 230, .2); transform: scale(1.04); }
+  .boton:focus-visible { outline: 2px solid var(--crema); outline-offset: 4px; }
+  .boton svg { width: 24px; height: 24px; fill: currentColor; }
+  .boton .pausa { display: none; }
+  .boton[aria-pressed="true"] .play { display: none; }
+  .boton[aria-pressed="true"] .pausa { display: block; }
+  .barra { width: 100%; display: flex; align-items: center; gap: 10px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--crema-suave); }
+  .barra input {
+    flex: 1; min-width: 0; height: 18px; margin: 0;
+    -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
+  }
+  .barra input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--crema) var(--p, 0%), rgba(251, 241, 230, .3) var(--p, 0%)); border-radius: 2px; }
+  .barra input::-moz-range-track { height: 2px; background: rgba(251, 241, 230, .3); border-radius: 2px; }
+  .barra input::-moz-range-progress { height: 2px; background: var(--crema); }
+  .barra input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--crema); margin-top: -5px; border: 0; }
+  .barra input::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--crema); border: 0; }
+  .barra input:focus-visible { outline: 2px solid var(--crema); outline-offset: 4px; border-radius: 4px; }
+
+  /* La moto se mece un poco mientras suena la canción. */
+  .andando #vaiven { animation: vaiven .9s ease-in-out infinite; }
+  .andando #pelo { animation: pelo .6s ease-in-out infinite; transform-origin: -12px -70px; transform-box: view-box; }
+  @keyframes vaiven { 50% { transform: translateY(-1.2px); } }
+  @keyframes pelo { 50% { transform: rotate(-6deg); } }
+  @media (prefers-reduced-motion: reduce) { .andando #vaiven, .andando #pelo { animation: none; } }
+  @media (max-height: 640px) { main { padding-top: 28px; gap: 10px; } }
+</style>
+</head>
+<body>
+
+<svg class="escena" id="escena" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fbe3bd" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#fbe3bd" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="farola" cx="0%" cy="50%" r="100%">
+      <stop offset="0" stop-color="#fff1c9" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#fff1c9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g id="sol">
+    <circle cx="710" cy="0" r="160" fill="url(#halo)"/>
+    <circle cx="710" cy="0" r="48" fill="#fbe6c4"/>
+  </g>
+
+  <!-- Montañas de lejos a cerca, cada capa más oscura. -->
+  <path fill="#c99a92" d="M0,500 C90,462 170,478 250,456 C330,434 400,464 480,452 C560,440 640,470 720,462 C820,450 900,428 990,448 C1070,466 1140,452 1200,462 L1200,800 L0,800 Z"/>
+  <path fill="#a77880" d="M0,540 C110,506 200,524 300,500 C390,480 470,512 560,520 C650,528 720,504 820,494 C920,484 1010,512 1100,506 C1150,502 1180,508 1200,512 L1200,800 L0,800 Z"/>
+  <path fill="#6f5064" d="M0,580 C140,556 260,574 380,566 C500,558 560,548 660,556 C780,566 900,548 1010,556 C1100,562 1160,560 1200,562 L1200,800 L0,800 Z"/>
+
+  <!-- La loma: su borde superior es la carretera. -->
+  <path fill="var(--silueta)" d="M0,640 C200,618 380,608 600,606 C820,604 1000,610 1200,628 L1200,800 L0,800 Z"/>
+  <path id="ruta" fill="none" stroke="none" d="M0,640 C200,618 380,608 600,606 C820,604 1000,610 1200,628"/>
+
+  <!-- La moto con los dos, vista de lado, mirando a la derecha. El origen es el punto donde tocan el piso. -->
+  <g id="moto" fill="var(--silueta)" stroke="var(--silueta)" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="78" cy="-33" rx="40" ry="9" fill="url(#farola)" stroke="none" opacity="0" id="luz"/>
+    <g id="vaiven">
+      <!-- llantas -->
+      <circle cx="-34" cy="-15" r="14" fill="none" stroke-width="4.5"/>
+      <circle cx="36" cy="-15" r="14" fill="none" stroke-width="4.5"/>
+      <circle cx="-34" cy="-15" r="3" stroke="none"/>
+      <circle cx="36" cy="-15" r="3" stroke="none"/>
+      <!-- tijera delantera, exosto -->
+      <path d="M33,-41 L36,-15" fill="none" stroke-width="4"/>
+      <path d="M-8,-20 L-46,-17" fill="none" stroke-width="3.2"/>
+      <!-- cuerpo: guardabarros, sillín, tanque -->
+      <path stroke-width="1" d="M-52,-21 L-46,-29 Q-32,-35 -14,-34 L2,-34 Q10,-42 22,-41 L31,-38 L34,-30 L28,-22 L-6,-18 L-26,-22 L-42,-24 Z"/>
+      <!-- manubrio y farola -->
+      <path d="M30,-42 L38,-46" fill="none" stroke-width="3"/>
+      <circle cx="38" cy="-35" r="3.6" stroke="none"/>
+      <!-- él maneja -->
+      <path d="M-2,-36 L12,-61" fill="none" stroke-width="10"/>
+      <circle cx="17" cy="-69" r="8.5" stroke="none"/>
+      <path d="M12,-58 L30,-48 L36,-45" fill="none" stroke-width="4.5"/>
+      <path d="M-2,-35 L14,-31 L8,-19" fill="none" stroke-width="6.5"/>
+      <!-- ella atrás, abrazándolo -->
+      <path d="M-24,-36 L-14,-59" fill="none" stroke-width="9"/>
+      <circle cx="-11" cy="-67" r="7.5" stroke="none"/>
+      <path id="pelo" stroke="none" d="M-16,-72 Q-30,-74 -42,-62 Q-32,-64 -24,-60 Q-30,-56 -36,-52 Q-24,-56 -15,-62 Z"/>
+      <path d="M-13,-56 L2,-48 L6,-46" fill="none" stroke-width="4.2"/>
+      <path d="M-24,-35 L-8,-31 L-14,-20" fill="none" stroke-width="6"/>
+      <!-- luz trasera -->
+      <circle cx="-52" cy="-24" r="1.8" fill="#e8806a" stroke="none"/>
+    </g>
+  </g>
+</svg>
+<div class="noche" id="noche"></div>
+<div class="grano"></div>
+
+<main>
+  <h1>Qué bonito es ser tu novio</h1>
+  <p class="verso">Hay mucho que ver en cada ruta, pero el mejor paisaje va conmigo.</p>
+  <div class="reproductor">
+    <button class="boton" id="boton" type="button" aria-pressed="false" aria-label="Reproducir la canción">
+      <svg class="play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+      <svg class="pausa" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+    </button>
+    <div class="barra">
+      <span id="actual">0:00</span>
+      <input id="avance" type="range" min="0" max="1000" value="0" aria-label="Avance de la canción">
+      <span id="total">3:12</span>
+    </div>
+  </div>
+  <audio id="audio" src="cancion.mp3" preload="metadata"></audio>
+</main>
+
+<script>
+  const audio = document.getElementById('audio');
+  const boton = document.getElementById('boton');
+  const avance = document.getElementById('avance');
+  const actual = document.getElementById('actual');
+  const total = document.getElementById('total');
+  const escena = document.getElementById('escena');
+  const ruta = document.getElementById('ruta');
+  const moto = document.getElementById('moto');
+  const luz = document.getElementById('luz');
+  const sol = document.getElementById('sol');
+  const noche = document.getElementById('noche');
+  const largo = ruta.getTotalLength();
+  let arrastrando = false;
+  let progreso = 0;
+
+  const reloj = s => {
+    if (!isFinite(s)) return '0:00';
+    const m = Math.floor(s / 60), r = Math.floor(s % 60);
+    return m + ':' + String(r).padStart(2, '0');
+  };
+
+  // La parte del paisaje que se ve depende del tamaño de la pantalla; la moto recorre solo lo visible.
+  function tramoVisible() {
+    const w = escena.clientWidth, h = escena.clientHeight;
+    const escala = Math.max(w / 1200, h / 800);
+    const ancho = Math.min(1200, w / escala);
+    const x0 = 600 - ancho / 2;
+    return [x0 + 70, x0 + ancho - 70];
+  }
+
+  // Busca el punto de la carretera que está en esa x (la carretera siempre avanza hacia la derecha).
+  function puntoEn(x) {
+    let a = 0, b = largo;
+    for (let i = 0; i < 22; i++) {
+      const m = (a + b) / 2;
+      if (ruta.getPointAtLength(m).x < x) a = m; else b = m;
+    }
+    return a;
+  }
+
+  // p va de 0 a 1: la moto avanza, el sol baja detrás de las montañas y cae la noche.
+  function pintar(p) {
+    progreso = p;
+    const [xi, xf] = tramoVisible();
+    const l = puntoEn(xi + (xf - xi) * p);
+    const pt = ruta.getPointAtLength(l);
+    const sig = ruta.getPointAtLength(Math.min(largo, l + 4));
+    const giro = Math.atan2(sig.y - pt.y, sig.x - pt.x) * 180 / Math.PI;
+    moto.setAttribute('transform', `translate(${pt.x} ${pt.y + 1}) rotate(${giro})`);
+    sol.setAttribute('transform', `translate(0 ${478 + p * 140})`);
+    noche.style.opacity = (p * 0.5).toFixed(3);
+    luz.setAttribute('opacity', Math.max(0, (p - 0.45) * 1.6).toFixed(2));
+    avance.style.setProperty('--p', (p * 100) + '%');
+  }
+
+  boton.addEventListener('click', () => {
+    if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+  });
+  audio.addEventListener('play', () => {
+    boton.setAttribute('aria-pressed', 'true'); boton.setAttribute('aria-label', 'Pausar la canción');
+    escena.classList.add('andando');
+  });
+  audio.addEventListener('pause', () => {
+    boton.setAttribute('aria-pressed', 'false'); boton.setAttribute('aria-label', 'Reproducir la canción');
+    escena.classList.remove('andando');
+  });
+  audio.addEventListener('loadedmetadata', () => { total.textContent = reloj(audio.duration); });
+  audio.addEventListener('timeupdate', () => {
+    if (arrastrando || !audio.duration) return;
+    const p = audio.currentTime / audio.duration;
+    avance.value = Math.round(p * 1000);
+    actual.textContent = reloj(audio.currentTime);
+    pintar(p);
+  });
+  audio.addEventListener('ended', () => { audio.currentTime = 0; pintar(0); avance.value = 0; actual.textContent = '0:00'; });
+
+  avance.addEventListener('input', () => {
+    arrastrando = true;
+    const p = avance.value / 1000;
+    pintar(p);
+    if (audio.duration) actual.textContent = reloj(p * audio.duration);
+  });
+  avance.addEventListener('change', () => {
+    if (audio.duration) audio.currentTime = (avance.value / 1000) * audio.duration;
+    arrastrando = false;
+  });
+  window.addEventListener('resize', () => pintar(progreso));
+
+  pintar(0);
+</script>
+</body>
+</html>
